@@ -4,6 +4,7 @@
   "use strict";
   var S = window.STORE || {};
   var IVA = 0.19;
+  var TOTAL = S.precio === "total"; // BYC: el precio de la web ya es el total; se muestra una sola vez
   var PROXIES = [
     "", // directo (Shopify envía Access-Control-Allow-Origin: *)
     "https://corsproxy.io/?url=", // respaldo 1
@@ -120,7 +121,7 @@
       kpiTile(ok,"En stock","ok",true)+
       kpiTile(n-ok,"Sin stock","no",true)+
       kpiTile(noc,"Sin código","without",noc>0)+
-      kpiTile(clp(val),"Valor catálogo (neto)",null,true);
+      kpiTile(clp(val),TOTAL?"Valor catálogo":"Valor catálogo (neto)",null,true);
   }
 
   function renderFilters(){
@@ -141,8 +142,10 @@
       '<div class="cb"><div class="cn">'+esc(p.n)+'</div>'+
       '<div class="meta"><span class="cod">'+(p.c?esc(p.c):'<i>sin código</i>')+'</span> · '+esc(p.m)+'</div>'+
       '<div class="tipo">'+esc(p.t)+'</div>'+
-      '<div class="pr">'+clp(p.p)+' <small>neto</small> '+was+'</div>'+
-      '<div class="pi">'+clp(iva)+' <small>c/IVA</small></div>'+
+      (TOTAL
+        ? '<div class="pr">'+clp(p.p)+' '+was+'</div>'
+        : '<div class="pr">'+clp(p.p)+' <small>neto</small> '+was+'</div>'+
+          '<div class="pi">'+clp(iva)+' <small>c/IVA</small></div>')+
       stk+' <a class="ver" href="'+esc(p.u)+'" target="_blank" rel="noopener">Ver en la web ↗</a>'+
       '</div></div>';
   }
@@ -150,7 +153,7 @@
   function row(p){
     var iva=Math.round(p.p*(1+IVA));
     return '<tr><td>'+(p.c?esc(p.c):'—')+'</td><td>'+esc(p.n)+'</td><td>'+esc(p.m)+'</td><td>'+esc(p.t)+'</td>'+
-      '<td class="r">'+clp(p.p)+'</td><td class="r">'+clp(iva)+'</td>'+
+      '<td class="r">'+clp(p.p)+'</td>'+(TOTAL?'':'<td class="r">'+clp(iva)+'</td>')+
       '<td>'+(p.av?'<span class="st ok">En stock</span>':'<span class="st no">Sin stock</span>')+'</td>'+
       '<td><a href="'+esc(p.u)+'" target="_blank" rel="noopener">Ver ↗</a></td></tr>';
   }
@@ -162,7 +165,7 @@
     var shown=r.slice(0,state.limit);
     if(!r.length){box.innerHTML='<div class="empty">Sin resultados. Prueba otra búsqueda o filtro.</div>';}
     else if(state.view==="table"){
-      box.innerHTML='<div class="tbw"><table><thead><tr><th>Código</th><th>Producto</th><th>Marca</th><th>Tipo</th><th class="r">Neto</th><th class="r">c/IVA</th><th>Stock</th><th></th></tr></thead><tbody>'+shown.map(row).join("")+'</tbody></table></div>';
+      box.innerHTML='<div class="tbw"><table><thead><tr><th>Código</th><th>Producto</th><th>Marca</th><th>Tipo</th>'+(TOTAL?'<th class="r">Precio</th>':'<th class="r">Neto</th><th class="r">c/IVA</th>')+'<th>Stock</th><th></th></tr></thead><tbody>'+shown.map(row).join("")+'</tbody></table></div>';
     } else {
       box.innerHTML='<div class="grid">'+shown.map(card).join("")+'</div>';
     }
@@ -206,6 +209,7 @@
   function boot(){
     document.title="Stock "+S.tienda;
     var ttl=document.getElementById("tienda");if(ttl)ttl.textContent=S.tienda;
+    var ft=document.getElementById("foot");if(ft&&TOTAL)ft.textContent="Datos en vivo · Precios finales, tal como en la web";
     var upd=document.getElementById("upd");if(upd)upd.textContent="Actualizado: "+new Date().toLocaleString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
     setStatus("Cargando catálogo…");
     fetchAll().then(function(raw){
